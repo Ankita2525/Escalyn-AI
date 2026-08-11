@@ -1,0 +1,55 @@
+<svg width="1400" height="420" viewBox="0 0 1400 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="70" y1="0" x2="1330" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="0.45" stop-color="#312E81"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="470" y1="190" x2="930" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67E8F9"/>
+      <stop offset="0.5" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#5EEAD4"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1400" height="420" rx="32" fill="url(#bg)"/>
+  <rect width="1400" height="420" rx="32" fill="url(#grid)"/>
+  <circle cx="220" cy="90" r="150" fill="#22D3EE" fill-opacity="0.08"/>
+  <circle cx="1190" cy="350" r="220" fill="#A78BFA" fill-opacity="0.08"/>
+
+  <g transform="translate(114,115)" filter="url(#glow)">
+    <circle cx="74" cy="74" r="64" fill="#111827" fill-opacity="0.72" stroke="url(#accent)" stroke-width="4"/>
+    <path d="M50 59C50 48 59 39 70 39H78C89 39 98 48 98 59V70C98 81 89 90 78 90H70C59 90 50 81 50 70V59Z" fill="#67E8F9" fill-opacity="0.95"/>
+    <circle cx="65" cy="64" r="4" fill="#0F172A"/>
+    <circle cx="83" cy="64" r="4" fill="#0F172A"/>
+    <path d="M64 76C69 81 79 81 84 76" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M74 28V15M36 36L27 27M112 36L121 27" stroke="#A78BFA" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <text x="330" y="160" fill="white" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="72" font-weight="800" letter-spacing="-2">Escalyn AI</text>
+  <text x="334" y="220" fill="#CFFAFE" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="30" font-weight="600">Agentic Customer Support Platform</text>
+  <text x="334" y="273" fill="#E2E8F0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23">AI that knows when to answer, when to act, and when to hand off.</text>
+
+  <g transform="translate(335,320)">
+    <rect x="0" y="0" width="150" height="42" rx="21" fill="#22D3EE" fill-opacity="0.14" stroke="#67E8F9" stroke-opacity="0.55"/>
+    <text x="75" y="27" text-anchor="middle" fill="#CFFAFE" font-family="Inter, ui-sans-serif, system-ui" font-size="16" font-weight="700">AI Agent</text>
+    <path d="M160 21H202" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/>
+    <path d="M194 13L203 21L194 29" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="216" y="0" width="160" height="42" rx="21" fill="#A78BFA" fill-opacity="0.14" stroke="#C4B5FD" stroke-opacity="0.55"/>
+    <text x="296" y="27" text-anchor="middle" fill="#EDE9FE" font-family="Inter, ui-sans-serif, system-ui" font-size="16" font-weight="700">Tool Actions</text>
+    <path d="M386 21H428" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M420 13L429 21L420 29" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="442" y="0" width="178" height="42" rx="21" fill="#2DD4BF" fill-opacity="0.13" stroke="#5EEAD4" stroke-opacity="0.55"/>
+    <text x="531" y="27" text-anchor="middle" fill="#CCFBF1" font-family="Inter, ui-sans-serif, system-ui" font-size="16" font-weight="700">Human Handoff</text>
+    <path d="M630 21H672" stroke="#67E8F9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M664 13L673 21L664 29" stroke="#67E8F9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="686" y="0" width="146" height="42" rx="21" fill="#0EA5E9" fill-opacity="0.13" stroke="#7DD3FC" stroke-opacity="0.55"/>
+    <text x="759" y="27" text-anchor="middle" fill="#E0F2FE" font-family="Inter, ui-sans-serif, system-ui" font-size="16" font-weight="700">Resolution</text>
+  </g>
+</svg>

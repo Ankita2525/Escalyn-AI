@@ -1,0 +1,22 @@
+{
+  "name": "@workspace/backend",
+  "type": "module",
+  "scripts": {
+    "dev": "convex dev",
+    "setup": "convex dev --until-success"
+  },
+  "exports": {
+    "./convex": "./convex/*.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.9",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "latest"
+  },
+  "dependencies": {
+    "@clerk/backend": "^2.10.1",
+    "@convex-dev/agent": "0.1.16",
+    "convex": "1.25.4",
+    "convex-helpers": "0.1.100"
+  }
+}
