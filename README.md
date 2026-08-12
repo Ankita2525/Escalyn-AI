@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <strong>Built for real handoffs — not just AI answers.</strong><br/>
+  <strong>Built for real handoffs - not just AI answers.</strong><br/>
   Escalyn AI is a multi-tenant support platform where an AI agent can answer customers, take workflow actions, escalate to a human, and preserve the same conversation state all the way through resolution.
 </p>
 
