@@ -427,7 +427,7 @@ It demonstrates:
 <div align="center">
 
 ### AI should not just know how to answer.
-### It should know when to act — and when to hand over.
+### It should know when to act - and when to hand over.
 
 **Escalyn AI** · Agentic Customer Support Platform
 
