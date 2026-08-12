@@ -303,14 +303,14 @@ A useful support agent should not be judged only by whether its answers sound go
 
 I would track:
 
-- **Grounded-answer rate** — how often responses are supported by available knowledge
-- **Tool-call correctness** — whether escalation/resolution actions are appropriate
-- **Missed escalation rate** — conversations that needed a human but stayed autonomous
-- **Over-escalation rate** — conversations the AI could have safely handled
-- **False resolution rate** — issues closed before the customer was actually done
-- **Handoff continuity** — whether the operator receives enough context to continue seamlessly
-- **Time to resolution** — end-to-end outcome, not just response latency
-- **Operator intervention rate** — how often humans need to correct the system
+- **Grounded-answer rate** - how often responses are supported by available knowledge
+- **Tool-call correctness** - whether escalation/resolution actions are appropriate
+- **Missed escalation rate** - conversations that needed a human but stayed autonomous
+- **Over-escalation rate** - conversations the AI could have safely handled
+- **False resolution rate** - issues closed before the customer was actually done
+- **Handoff continuity** - whether the operator receives enough context to continue seamlessly
+- **Time to resolution** - end-to-end outcome, not just response latency
+- **Operator intervention rate** - how often humans need to correct the system
 
 These are the kinds of signals that turn an LLM demo into an operational product.
 
