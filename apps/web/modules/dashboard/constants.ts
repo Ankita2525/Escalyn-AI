@@ -1,1 +1,1 @@
-export const STATUS_FILTER_KEY = "neuradesk-status-filter";
+export const STATUS_FILTER_KEY = "escalyn-status-filter";
