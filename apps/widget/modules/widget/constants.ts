@@ -9,4 +9,4 @@ export const WIDGET_SCREENS = [
   "contact",
 ] as const;
 
-export const CONTACT_SESSION_KEY = "neuradesk_contact_session";
+export const CONTACT_SESSION_KEY = "escalyn_contact_session";
