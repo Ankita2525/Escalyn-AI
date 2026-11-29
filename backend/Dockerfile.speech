@@ -1,0 +1,18 @@
+# Local speech service (Phase 8C): sherpa-onnx STT/TTS, models baked in and verified.
+# Network is used only while building (pinned, hash-checked packages and models); at runtime
+# the container sits on an internal network with no route out. See docs/voice.md.
+FROM python:3.12-slim
+WORKDIR /srv
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 SPEECH_MODELS_DIR=/srv/speech-models
+COPY speech/requirements.txt /tmp/speech-requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/speech-requirements.txt \
+ && rm /tmp/speech-requirements.txt
+COPY speech/models.lock speech/fetch_models.py /tmp/speech-models/
+RUN python /tmp/speech-models/fetch_models.py /srv/speech-models \
+ && rm -rf /tmp/speech-models && chmod -R a+rX /srv/speech-models
+COPY speech ./speech
+RUN useradd --system --no-create-home speech
+USER speech
+EXPOSE 8300
+CMD ["uvicorn", "speech.service:app", "--host", "0.0.0.0", "--port", "8300", "--no-access-log", \
+     "--workers", "1", "--timeout-graceful-shutdown", "5"]

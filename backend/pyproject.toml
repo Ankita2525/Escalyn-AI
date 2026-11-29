@@ -1,0 +1,63 @@
+[project]
+name = "escalyn-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic",
+  "pydantic-settings",
+  "sqlalchemy[asyncio]",
+  "asyncpg",
+  "alembic",
+  "pyjwt[crypto]",
+  "structlog",
+  "pgvector>=0.5.1",
+  "pypdf>=7.2.0",
+  "fastembed>=0.9.1",
+  "python-multipart>=0.0.34",
+  "langgraph>=1.2.24",
+  "langgraph-checkpoint-postgres>=3.2.1",
+  "psycopg[binary,pool]>=3.3.9",
+  "httpx>=0.29.0",
+  "mcp==2.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "httpx",
+    "ruff",
+    "mypy",
+    "reportlab>=5.1.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S"]
+ignore = ["B008"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"alembic/versions/**" = ["S608"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "sandbox", "mcp_server", "crawler", "speech"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[[tool.mypy.overrides]]
+module = ["sherpa_onnx", "sherpa_onnx.*"]
+ignore_missing_imports = true

@@ -1,0 +1,40 @@
+{
+  "documents": [
+    {"file": "returns-policy.md", "title": "Returns Policy", "visibility": "public"},
+    {"file": "shipping.md", "title": "Shipping Guide", "visibility": "public"},
+    {"file": "warranty.txt", "title": "Appliance Warranty", "visibility": "public"},
+    {"file": "faq.csv", "title": "Customer FAQ", "visibility": "public"},
+    {"file": "blender-manual.pdf", "title": "Blender Manual", "visibility": "public"},
+    {"file": "careers.md", "title": "Careers", "visibility": "public"},
+    {"file": "refund-playbook.md", "title": "Refund Playbook", "visibility": "internal"}
+  ],
+  "answerable": [
+    {"query": "What is your return window?", "relevant": [{"file": "returns-policy.md", "contains": "within 30 days of delivery"}]},
+    {"query": "How long do I have to send something back?", "relevant": [{"file": "returns-policy.md", "contains": "within 30 days of delivery"}]},
+    {"query": "My package showed up broken, what now?", "relevant": [{"file": "returns-policy.md", "contains": "arrives damaged"}]},
+    {"query": "When will I get my money back?", "relevant": [{"file": "returns-policy.md", "contains": "5 to 7 business days"}]},
+    {"query": "Can I return a gift card?", "relevant": [{"file": "returns-policy.md", "contains": "Gift cards"}]},
+    {"query": "How fast is express delivery?", "relevant": [{"file": "shipping.md", "contains": "1 to 2 business days"}]},
+    {"query": "Is there a minimum spend for free shipping?", "relevant": [{"file": "shipping.md", "contains": "over 50 dollars"}]},
+    {"query": "Do you deliver to Canada?", "relevant": [{"file": "shipping.md", "contains": "United States and Canada"}]},
+    {"query": "I typed the wrong address, can I fix it?", "relevant": [{"file": "shipping.md", "contains": "address can be changed"}]},
+    {"query": "How long is the appliance warranty?", "relevant": [{"file": "warranty.txt", "contains": "one year limited warranty"}]},
+    {"query": "Does the warranty cover water damage?", "relevant": [{"file": "warranty.txt", "contains": "water immersion"}]},
+    {"query": "How do I cancel an order?", "relevant": [{"file": "faq.csv", "contains": "cancelled free of charge"}]},
+    {"query": "I forgot my login credentials", "relevant": [{"file": "faq.csv", "contains": "Forgot password"}]},
+    {"query": "Can I pay with PayPal?", "relevant": [{"file": "faq.csv", "contains": "PayPal"}]},
+    {"query": "Where is my tracking number?", "relevant": [{"file": "faq.csv", "contains": "shipping confirmation email"}]},
+    {"query": "How do I clean the blender jar?", "relevant": [{"file": "blender-manual.pdf", "contains": "warm soapy water"}]},
+    {"query": "What does a blinking red light mean on the blender?", "relevant": [{"file": "blender-manual.pdf", "contains": "overheated"}]},
+    {"query": "Error E42", "relevant": [{"file": "blender-manual.pdf", "contains": "E42"}]},
+    {"query": "Which refunds need manager approval?", "relevant": [{"file": "refund-playbook.md", "contains": "above 100 dollars"}]}
+  ],
+  "unanswerable": [
+    "Do you sell car insurance?",
+    "What is the capital of Mongolia?",
+    "Can I book a flight to Tokyo?",
+    "What are your cryptocurrency staking rewards?",
+    "How do I file my income taxes?",
+    "Is there a student scholarship program?"
+  ]
+}

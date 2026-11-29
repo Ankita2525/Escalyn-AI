@@ -1,0 +1,11 @@
+node_modules
+.next
+.env*
+tsconfig.tsbuildinfo
+test-results
+playwright-report
+e2e
+e2e-crawl
+playwright.crawl.config.ts
+e2e-voice
+playwright.voice.config.ts

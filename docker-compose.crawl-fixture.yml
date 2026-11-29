@@ -1,0 +1,32 @@
+# LOCAL TESTING ONLY: a deterministic fixture website for website ingestion, so no real site is
+# ever crawled during verification. Used by `make crawl-fixture-up` / `make crawler-isolation`.
+#
+# It adds ONE exception to the egress proxy (the fixture's name and port), and tells the API,
+# runner and crawler that the single-label name `crawl-fixture` is acceptable. Every one of
+# these settings is refused when ENV=production. The fixture sits on its own internal network
+# that only the proxy shares: the crawler still cannot reach it directly.
+services:
+  crawl-fixture:
+    build: ./backend
+    command: python -m http.server 8080 --bind 0.0.0.0 --directory /fixture
+    volumes: ["./scripts/crawl-fixture/site:/fixture:ro"]
+    networks: [crawl_fixture]
+    read_only: true
+    cap_drop: [ALL]
+  egress-proxy:
+    environment:
+      EGRESS_TEST_FIXTURE: crawl-fixture:8080
+    networks: [egress, crawl_egress, crawl_fixture]
+  crawler:
+    environment:
+      CRAWLER_TEST_HOSTS: crawl-fixture
+  crawl-runner:
+    environment:
+      CRAWL_TEST_HOSTS: crawl-fixture
+      CRAWL_DELAY_SECONDS: "0.2"
+  api:
+    environment:
+      CRAWL_TEST_HOSTS: crawl-fixture
+
+networks:
+  crawl_fixture: { internal: true }

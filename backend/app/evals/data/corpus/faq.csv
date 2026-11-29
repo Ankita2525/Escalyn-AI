@@ -1,0 +1,6 @@
+question,answer,category
+How do I cancel an order?,"Orders can be cancelled free of charge before they ship. After shipment, refuse the parcel or start a return.",orders
+How do I reset my account password?,"Choose Forgot password on the sign-in page. The reset link expires after 30 minutes.",account
+Which payment methods do you accept?,"Visa, Mastercard, American Express and PayPal.",payments
+Where can I find my tracking number?,"It is in the shipping confirmation email and on the order page of your account.",orders
+Do you price match?,"We match a lower price from a major retailer within 14 days of purchase.",payments

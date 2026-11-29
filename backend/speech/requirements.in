@@ -1,0 +1,4 @@
+sherpa-onnx==1.13.8
+numpy==2.5.5
+starlette==1.10.0
+uvicorn==0.54.0

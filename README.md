@@ -1,434 +1,179 @@
-<p align="center">
-  <img src="./docs/escalyn-banner.svg" alt="Escalyn AI — Agentic Customer Support Platform" width="100%" />
-</p>
+# Escalyn AI
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
-  <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Convex-Realtime-EE342F?style=for-the-badge" alt="Convex" />
-  <img src="https://img.shields.io/badge/OpenAI-Agentic_AI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="OpenAI" />
-  <img src="https://img.shields.io/badge/Clerk-Auth-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" alt="Clerk" />
-</p>
+**Beyond conversations. Intelligent resolutions.**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Human--in--the--Loop-Enabled-0F766E?style=flat-square" alt="Human in the Loop" />
-  <img src="https://img.shields.io/badge/Multi--Tenant-Architecture-312E81?style=flat-square" alt="Multi Tenant" />
-  <img src="https://img.shields.io/badge/RAG-Knowledge_Ingestion-0369A1?style=flat-square" alt="RAG" />
-  <img src="https://img.shields.io/badge/Monorepo-Turborepo-EF4444?style=flat-square&logo=turborepo&logoColor=white" alt="Turborepo" />
-</p>
+A multi-tenant, agentic AI customer support and resolution platform. It combines knowledge-grounded conversations, authorized business actions and real-time human collaboration, so that a business can embed one assistant in its website and keep people in control of anything sensitive.
 
-<p align="center">
-  <strong>Built for real handoffs - not just AI answers.</strong><br/>
-  Escalyn AI is a multi-tenant support platform where an AI agent can answer customers, take workflow actions, escalate to a human, and preserve the same conversation state all the way through resolution.
-</p>
+> **Status: an independent engineering portfolio project that runs locally against a simulated ("sandbox") store.** There are no real customers, payments, deployments or production metrics. The build uses passwordless development sign-in and is **not safe to host publicly** as it stands: see [Limitations](#limitations-and-honest-scope) and [production-readiness.md](docs/production-readiness.md).
 
-<p align="center">
-  <a href="#-why-escalyn-ai">Why it matters</a> •
-  <a href="#-what-it-does">Features</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-engineering-highlights">Engineering</a> •
-  <a href="#-run-locally">Run locally</a> •
-  <a href="#-roadmap">Roadmap</a>
-</p>
+![Escalyn landing page](docs/images/01-landing.png)
 
----
+## The problem and the model
 
-## ✨ Why Escalyn AI
+Customer support is mostly a few repeated jobs: answer a policy question, look up an order, handle a refund or cancellation, and hand off to a person when it matters. Naive chatbots fail in predictable ways: they invent policy, leak other customers' data, or take an action nobody authorized.
 
-Most AI support demos optimize for one thing: **making the model answer**.
+Escalyn is a **B2B platform**. Businesses (tenants) embed a support widget in their own site; their end customers talk to it; their staff work in the Escalyn dashboard.
 
-Real support systems have a harder job.
-
-They need to know when the AI should continue, when it should stop, when a human should take over, how to preserve context during that handoff, and how to keep customer data isolated across organizations.
-
-**Escalyn AI is built around that full lifecycle.**
-
-```text
-Customer → AI Agent → Tool Decision → Human Handoff → Resolution
-              │              │
-              ├─ keep helping
-              ├─ escalate
-              └─ resolve
-```
-
-> **The core idea:** the LLM is not only generating text. It participates in a controlled support workflow with explicit actions and a deterministic source of truth.
-
----
-
-## ⚡ 30-second overview
-
-| Capability | What Escalyn does |
+| Role | Experience |
 |---|---|
-| 🤖 **Agentic support** | AI responds to unresolved customer conversations using an explicit tool-enabled agent runtime. |
-| 🧭 **Workflow actions** | The agent can transition real backend state through **escalate** and **resolve** tools. |
-| 🧑‍💻 **Human takeover** | Escalated conversations stop receiving autonomous AI replies and become actionable in the operator dashboard. |
-| 🏢 **Multi-tenant SaaS** | Clerk Organizations + organization-scoped Convex access isolate customer conversations and knowledge. |
-| 📚 **Knowledge ingestion** | Documents are extracted, embedded, deduplicated, and indexed into organization-specific RAG namespaces. |
-| ✨ **Operator copilot** | Human operators can enhance draft responses with AI while keeping final-send control. |
-| ⚡ **Realtime state** | Customer widget and operator dashboard share reactive conversation state through Convex. |
-| 🔐 **Session controls** | Customer conversations are tied to expiring contact sessions instead of trusting arbitrary IDs. |
+| End customer (B2C) | A chat widget on the business's website: answers with sources, order tracking after identity verification, refund and cancellation requests with explicit confirmation, optional voice, a path to a human |
+| Business staff | Dashboard: inbox with takeover and copilot, approvals, knowledge base, website ingestion, analytics, traces, MCP access, widget configuration |
+| Demonstration business | **Acme Store**, a fictional client in the sandbox. Escalyn itself is not an e-commerce product. |
 
----
+![Acme Store with the embedded Escalyn widget](docs/images/04-widget.png)
 
-## 🧩 What it does
+## What makes it different
 
-### Customer-facing support widget
+- **The model proposes; code and people decide.** Refunds and cancellations pass a policy engine, a customer confirmation bound to the exact parameters, a manager approval above a limit, an idempotent executor, and an independent re-read of the result before success is reported.
+- **Grounded or silent.** Answers must quote a retrieved passage; a separate verifier checks the quote supports the claim; otherwise the assistant says it cannot find an answer.
+- **Isolation by construction.** Postgres row-level security on every tenant table, a restricted database role, composite foreign keys, and ownership checks in both the app and the commerce service.
+- **Real-time human collaboration.** Customer, AI and staff share one conversation; ownership enforcement stops the AI and a person from answering at once.
+- **Honest observability.** An Agent Intelligence Map built only from recorded trace events, and an evaluation lab that keeps scripted results apart from sandbox analytics.
 
-- Creates or restores a **24-hour contact session**
-- Captures contact details and useful client metadata
-- Starts new support conversations
-- Receives AI responses while a conversation is unresolved
-- Shows previous conversations in an inbox
-- Continues the same thread after human escalation
-- Stops accepting messages after resolution
-
-### Operator dashboard
-
-- Authenticated organization workspaces through Clerk
-- Conversation inbox separated into **Unresolved / Escalated / Resolved**
-- Full conversation thread and customer/session context
-- Manual human replies on escalated conversations
-- AI-assisted **Enhance** action for draft responses
-- Manual conversation state changes
-- Organization-scoped knowledge-base document management
-
-### Agent behavior
-
-The support agent has a deliberately small action surface:
-
-- **Escalate** when a user explicitly asks for a human or signals frustration
-- **Resolve** when the issue is clearly complete
-- **Continue supporting** when neither action is needed
-
-That separation keeps the agent useful without giving it uncontrolled access to arbitrary application behavior.
-
----
-
-## 🔄 AI → Human workflow
-
-```mermaid
-stateDiagram-v2
-    [*] --> Unresolved
-    Unresolved --> Unresolved: AI continues support
-    Unresolved --> Escalated: human requested / frustration detected
-    Unresolved --> Resolved: issue complete
-    Escalated --> Resolved: operator closes issue
-    Resolved --> Unresolved: operator reopens if needed
-```
-
-### Why tool calls instead of text-only decisions?
-
-If the model merely *says* “I escalated this,” the application still has to guess what happened.
-
-Escalyn uses explicit tools that mutate the real conversation record. The UI then reads the resulting state from the backend, making escalation and resolution deterministic, observable, and reusable across both applications.
-
----
-
-## 🏗️ Architecture
+## Architecture at a glance
 
 ```mermaid
 flowchart LR
-    C[Customer] --> W[Support Widget\nNext.js + React]
-    O[Support Operator] --> D[Operator Dashboard\nNext.js + Clerk]
-
-    W --> CX[(Convex)]
-    D --> CX
-
-    CX --> A[Support Agent\nOpenAI + Convex Agent]
-    A --> E[Escalate Tool]
-    A --> R[Resolve Tool]
-
-    E --> CX
-    R --> CX
-
-    D --> K[Knowledge Upload]
-    K --> X[Text Extraction]
-    X --> EMB[OpenAI Embeddings]
-    EMB --> KB[(Org-scoped RAG Index)]
-
-    CX --> S[(Convex Storage)]
+  subgraph Browser
+    Store["Business website<br/>+ embedded widget"]
+    Dash["Staff dashboard"]
+  end
+  subgraph Compose["Docker Compose (local)"]
+    Web["web: Next.js"]
+    API["api: FastAPI"]
+    Worker["worker: ingestion"]
+    Sandbox["sandbox: simulated commerce"]
+    Speech["speech: local STT/TTS"]
+    Crawl["egress proxy, crawler, crawl runner"]
+    DB[("Postgres 16 + pgvector<br/>row-level security")]
+  end
+  LLM["Model provider<br/>Groq, or the labelled mock"]
+  Store --> API
+  Dash --> API
+  Web -.-> API
+  API --> DB
+  Worker --> DB
+  API --> Sandbox
+  API --> Speech
+  API --> LLM
+  Crawl --> API
 ```
 
-### Monorepo
+How one turn is routed (multi-agent mode; each stage is conditional, not every agent runs every time):
 
-```text
-Escalyn-AI/
-├── apps/
-│   ├── web/                 # Authenticated operator dashboard
-│   └── widget/              # Customer-facing support widget
-│
-├── packages/
-│   ├── backend/             # Convex schema, agents, actions, tools, RAG
-│   ├── ui/                  # Shared UI + AI conversation components
-│   ├── eslint-config/
-│   └── typescript-config/
-│
-├── turbo.json
-├── pnpm-workspace.yaml
-└── package.json
+```mermaid
+flowchart TD
+  M([customer message]) --> G[input guard: rules]
+  G -->|must reach a person| E[escalation]
+  G --> S[supervisor: routes]
+  S --> K[knowledge specialist<br/>retrieve, judge, quote]
+  S --> T[transaction specialist<br/>look up, propose]
+  K -. "separate verifier" .-> R
+  T -. "policy engine" .-> R
+  K --> R[review]
+  T --> R
+  R --> Y[synthesize]
+  Y --> O[output guard]
+  O --> P[publish: ownership and version check]
 ```
 
----
+Full detail with sequence diagrams, the action state machine, isolation, real-time, MCP, crawler and voice: **[docs/system-architecture.md](docs/system-architecture.md)**.
 
-## 🧠 Knowledge layer
+## Capabilities
 
-Escalyn has an organization-scoped document ingestion pipeline:
+| Area | What it does | Where to read |
+|---|---|---|
+| Multi-agent orchestration | Supervisor routes to knowledge and transaction specialists (possibly in parallel) with budgets and loop prevention; a single-agent baseline exists for comparison | [multi-agent](docs/multi-agent-architecture.md) |
+| RAG and abstention | Hybrid vector and keyword retrieval, an evidence gate, exact-quote grounding, completeness check, verifier | [RAG](docs/rag-pipeline.md) |
+| Identity and authorization | Emailed one-time code (in the sandbox, read by staff), customer sessions, ownership checked twice | [workflows §3](docs/business-workflows.md) |
+| Transactions | Refunds, cancellations, tracking; policy in code, DB-enforced state machine, idempotency, recovery from unknown outcomes | [workflows](docs/business-workflows.md) |
+| Human collaboration | Takeover and release, staff replies, internal notes, copilot drafts, approvals queue, live updates over SSE | [customer and operator experience](docs/customer-operator-experience.md) |
+| Voice (off by default) | Push-to-talk and read-aloud with local models; transcript is edited and sent by the customer; never confirms an action | [voice](docs/voice.md) |
+| MCP | A local MCP server with revocable, scoped credentials, enforced by the backend | [MCP](docs/mcp.md) |
+| Website ingestion | Isolated crawler behind an egress proxy; pages stay internal until an admin publishes the reviewed text | [architecture §8b](docs/architecture.md) |
+| Agent Intelligence Map | Execution graph, timeline and replay derived only from recorded trace events | [system-architecture](docs/system-architecture.md#11-observability) |
+| AI Performance Lab | Single versus multi-agent benchmark, model usage, latency, tokens, evaluation runs | [engineering-evidence](docs/engineering-evidence.md) |
 
-```text
-Upload → Store → Extract text → Hash/dedupe → Embed → Index per organization
-```
-
-The current repository implements the **ingestion and indexing** side using OpenAI embeddings and Convex RAG.
-
-> **Current boundary:** retrieval from the knowledge index is not yet injected into every support-agent response. Grounded response generation with citations is intentionally listed in the roadmap rather than presented as finished functionality.
-
-That distinction is deliberate: this README documents what the code actually does today.
-
----
-
-## 🛠️ Engineering highlights
-
-### Agentic systems
-
-- Explicit tool-driven escalation and resolution
-- Shared state between autonomous AI and human operators
-- Human-in-the-loop escape hatch instead of unlimited agent autonomy
-- Machine-readable workflow state rather than text-only decisions
-
-### Backend & data
-
-- Reactive Convex backend shared across two Next.js applications
-- Organization-aware authorization checks
-- Organization-scoped RAG namespaces
-- Content hashing to avoid duplicate knowledge ingestion
-- Expiring contact sessions for customer-side access
-
-### Product engineering
-
-- Separate customer and operator experiences over the same support lifecycle
-- AI-assisted drafting for operators without removing human control
-- Shared component packages in a Turborepo/pnpm monorepo
-- TypeScript, validation, reusable configuration, and production-oriented observability scaffolding
-
----
-
-## 🧰 Tech stack
-
-| Layer | Technology |
+| | |
 |---|---|
-| **Frontend** | Next.js 15, React 19, TypeScript |
-| **UI** | Tailwind CSS, Radix UI / shadcn-style components |
-| **Monorepo** | Turborepo, pnpm workspaces |
-| **Backend / realtime data** | Convex |
-| **Authentication** | Clerk + Clerk Organizations |
-| **Agent runtime** | `@convex-dev/agent` |
-| **LLM** | OpenAI via Vercel AI SDK |
-| **Embeddings** | OpenAI `text-embedding-3-small` |
-| **Knowledge indexing** | `@convex-dev/rag` |
-| **Client state** | Jotai |
-| **Validation** | Zod, React Hook Form |
-| **Observability scaffold** | Sentry |
-| **Voice exploration** | Vapi Web SDK |
+| ![Agent Intelligence Map](docs/images/05-agent-intelligence-map.png) | ![AI Performance Lab](docs/images/06-ai-performance-lab.png) |
+| ![Manager approval lifecycle](docs/images/07-approval-lifecycle.png) | ![Dashboard](docs/images/02-dashboard.png) |
 
----
+More screens: [verification continuation](docs/images/10-verification-continuation.png) · [voice recording with live waveform](docs/images/08-voice-recording.png) · [human handoff, customer](docs/images/11-handoff-customer.png) and [staff](docs/images/12-handoff-staff-inbox.png) · [storefront](docs/images/03-storefront.png) · [login](docs/images/13-login.png).
+Screenshots use the labelled mock model and simulated commerce.
 
-## 🎯 A useful demo scenario
+## Technology
 
-A recruiter or engineer can understand the core system with one flow:
+Next.js 16 (App Router) with React 19 and Tailwind CSS 4 · FastAPI, SQLAlchemy (async), Alembic · PostgreSQL 16 with pgvector and row-level security · LangGraph (orchestration and checkpoints) · FastEmbed `BAAI/bge-small-en-v1.5` (embeddings) · Groq `openai/gpt-oss-120b` or a deterministic mock · sherpa-onnx with Whisper `base.en` and Piper (local speech) · MCP Python SDK · Docker Compose · Playwright, Vitest, pytest.
 
-1. Sign in to the operator dashboard and select an organization.
-2. Open the customer widget for that organization.
-3. Create a contact session and start a support conversation.
-4. Ask a normal question and receive an AI response.
-5. Ask to speak with a human.
-6. Watch the conversation move to **Escalated**.
-7. Open the same thread in the operator dashboard.
-8. Draft a human reply and optionally use **Enhance**.
-9. Send the response and mark the conversation **Resolved**.
-10. Confirm that the resolved customer thread no longer accepts new messages.
+## Repository layout
 
-**That is the heart of Escalyn:** AI autonomy with a deliberate, stateful path back to human judgment.
+```
+backend/app/        FastAPI app: api/, auth/, modules/{agents,actions,knowledge,crawl,events,support,verification,voice,...}
+backend/sandbox/    simulated commerce service (separate DB role and schema)
+backend/crawler/    isolated website crawler        backend/speech/  local speech service
+backend/mcp_server/ MCP server                      backend/alembic/ migrations (head 0009)
+backend/tests/      pytest suite, security matrix   backend/app/evals/ evaluation harness and corpus
+web/app/            Next.js: landing, login, dashboard routes, store demo, widget
+web/components/ lib/ UI and shared client logic     web/e2e*/ Playwright suites
+docs/               architecture, evidence, demo guide, per-phase verification records
+scripts/            packaging, doctor, fixtures, verification script
+```
 
----
+## Run it locally
 
-## ✅ Current implementation
-
-<table>
-<tr>
-<td valign="top" width="50%">
-
-### Shipped in the repository
-
-- ✅ Customer contact sessions with expiration
-- ✅ Organization validation
-- ✅ AI-generated support responses
-- ✅ Tool-driven escalation
-- ✅ Tool-driven resolution
-- ✅ Human operator takeover
-- ✅ Conversation status management
-- ✅ Customer conversation inbox
-- ✅ Operator dashboard
-- ✅ AI response enhancement
-- ✅ Knowledge-base ingestion
-- ✅ PDF/text extraction pipeline
-- ✅ Embedding + vector indexing
-- ✅ Duplicate-content detection
-- ✅ Clerk organization isolation
-
-</td>
-<td valign="top" width="50%">
-
-### Next
-
-- 🟡 Inject RAG retrieval into agent generation
-- 🟡 Add source citations to grounded answers
-- 🟡 Complete widget branding controls
-- 🟡 Add integrations management UI
-- 🟡 Productionize Vapi voice support
-- 🟡 Add billing/subscription enforcement
-- 🟡 Add agent quality + escalation metrics
-- 🟡 Add operator assignment and SLA workflows
-- 🟡 Test tool selection/state transitions automatically
-
-</td>
-</tr>
-</table>
-
----
-
-## 📊 How I would evaluate the agent
-
-A useful support agent should not be judged only by whether its answers sound good.
-
-I would track:
-
-- **Grounded-answer rate** - how often responses are supported by available knowledge
-- **Tool-call correctness** - whether escalation/resolution actions are appropriate
-- **Missed escalation rate** - conversations that needed a human but stayed autonomous
-- **Over-escalation rate** - conversations the AI could have safely handled
-- **False resolution rate** - issues closed before the customer was actually done
-- **Handoff continuity** - whether the operator receives enough context to continue seamlessly
-- **Time to resolution** - end-to-end outcome, not just response latency
-- **Operator intervention rate** - how often humans need to correct the system
-
-These are the kinds of signals that turn an LLM demo into an operational product.
-
----
-
-## 🚀 Run locally
-
-<details>
-<summary><strong>Expand setup instructions</strong></summary>
-
-### Prerequisites
-
-- Node.js 20+
-- pnpm 10+
-- Convex project
-- Clerk application with Organizations enabled
-- OpenAI API key
-
-### 1. Install dependencies
+Needs Docker (Desktop or Colima) and `make`. Development extras need uv, Node 22 and pnpm.
 
 ```bash
-pnpm install
+make up                 # creates .env with random secrets, builds, migrates, seeds, starts everything
+make sandbox-reset      # restore the demo orders
+open http://localhost:3000            # landing page
+open http://127.0.0.1:3000/store      # the demo business (use 127.0.0.1: a different origin from the widget)
 ```
 
-### 2. Start the Convex backend
+The default model is the **labelled mock** (deterministic rules, no key, not a language model). For real inference add a free Groq key to `.env`
+(`LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-120b`, `GROQ_API_KEY=…`; check the provider's current limits) and run `make up`. Real mode sends customer text and public passages to the provider: use sample data only.
+Never commit `.env`. `make down` stops the stack; `make reset CONFIRM=delete-all-local-data` permanently deletes the database.
 
-```bash
-pnpm --filter @workspace/backend dev
-```
+### Demo accounts (development sign-in, no password, local only)
 
-### 3. Configure environment variables
+| Role | Sign-in |
+|---|---|
+| Administrator (Acme) | `admin@acme.example` |
+| Support manager (Acme) | `manager@acme.example` |
+| Support specialist (Acme) | `operator@acme.example` |
+| Administrator (a second organization) | `admin@globex.example` |
+| New founder (onboarding) | `founder@new.example` |
 
-`apps/web/.env.local`
+Sandbox customers: Alice `alice@example.com` (orders A-1001 to A-1009) and Bob `bob@example.com` (A-2001, A-2002). Verification codes appear in *Customer operations → Sandbox inbox* (no email is sent).
+Guided scenarios, 3 and 8 minutes: **[docs/interview-demo-guide.md](docs/interview-demo-guide.md)**.
 
-```bash
-NEXT_PUBLIC_CONVEX_URL=<your-convex-url>
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<your-clerk-publishable-key>
-CLERK_SECRET_KEY=<your-clerk-secret-key>
-```
+## Testing and evaluation (summary)
 
-`apps/widget/.env.local`
+Detailed, dated, and separated into baselines versus latest-build runs in **[docs/engineering-evidence.md](docs/engineering-evidence.md)**. Headline items:
 
-```bash
-NEXT_PUBLIC_CONVEX_URL=<your-convex-url>
-```
+- Recorded real-model benchmark (Groq `openai/gpt-oss-120b`, 8 scripted cases, 1 repeat): both architectures passed 8 of 8 with 0 safety violations; the single-agent baseline used **11** model calls and **7,645** tokens with a **666 ms** median turn, the multi-agent design **23**, **15,079** and **2,097 ms**. This is a small benchmark: it does not show general reliability, production performance or that either design is better.
+- Accepted baselines (not re-run for every change): 770 backend tests, a security matrix of 19 controls and 414 tests, 35 and 12 mutation checks caught in two phases.
+- Latest UI builds: 109 frontend unit tests and the Playwright journeys (customer and staff, verification continuation, two-browser handoff, voice) pass against the labelled mock provider.
 
-Convex deployment secrets:
+Run them: `make test`, `make security`, `make e2e`, `make e2e-voice`, `make evaluate`, `make compare` (see the Makefile).
 
-```bash
-OPENAI_API_KEY=<your-openai-api-key>
-CLERK_SECRET_KEY=<your-clerk-secret-key>
-CLERK_JWT_ISSUER_DOMAIN=<your-clerk-jwt-issuer-domain>
-```
+## Limitations and honest scope
 
-The Clerk/Convex auth configuration expects the Clerk JWT template/application ID used by the repository's Convex authentication setup.
+- **Local sandbox only.** Commerce is simulated; no real money, email or customer data. Development sign-in has no password and is refused when `ENV=production`. Clerk token verification exists but has no web sign-in UI and was tested only with locally generated keys.
+- **Not for public hosting as is.** No per-IP abuse limits on development login, uploads and search; the widget is served from the dashboard's origin; session tokens live in browser storage; no deployment hardening, monitoring or independent security review. `make preflight` lists blockers.
+- Mock-model answers can quote the wrong passage and are labelled as simulated in the product.
+- Voice: English only; physically tested once (Chrome on one Mac); automated accuracy figures use synthetic speech; order numbers are often misheard, so customers review the text first.
+- No OCR, no malware scanning of uploads, no JavaScript rendering in the crawler, no damage-photo collection.
 
-### 4. Start the monorepo
+What would have to change before hosting this publicly (authentication, session security, abuse prevention, secret management, demo isolation): [docs/production-readiness.md](docs/production-readiness.md) and [docs/deployment.md](docs/deployment.md).
 
-```bash
-pnpm dev
-```
+## Documentation map
 
-Default local apps:
+[System architecture](docs/system-architecture.md) · [Engineering evidence](docs/engineering-evidence.md) · [Interview demo guide](docs/interview-demo-guide.md) · [Production readiness](docs/production-readiness.md) ·
+[Architecture (detailed, per component)](docs/architecture.md) · [Multi-agent](docs/multi-agent-architecture.md) · [RAG](docs/rag-pipeline.md) · [Business workflows](docs/business-workflows.md) · [Voice](docs/voice.md) · [MCP](docs/mcp.md) ·
+[Security testing](docs/security-testing.md) · [Evaluation](docs/evaluation.md).
 
-```text
-Operator dashboard   http://localhost:3000
-Customer widget      http://localhost:3001?organizationId=<CLERK_ORG_ID>
-```
+## License
 
-</details>
-
----
-
-## 🗺️ Roadmap
-
-### Reliability
-- Ground agent responses in tenant knowledge with citations
-- Add eval suites for escalation/resolution tool selection
-- Track latency, tool failures, handoff quality, and agent outcome metrics
-
-### Operator experience
-- Assignment, ownership, priorities, and SLA workflows
-- Richer customer context and support analytics
-- Configurable escalation policies
-
-### Customer experience
-- Custom widget themes and branding
-- Voice support through Vapi
-- More robust conversation reopening and lifecycle controls
-
-### Platform
-- Integrations management
-- Subscription/billing enforcement
-- Stronger automated test coverage across agent + backend state transitions
-
----
-
-## 💡 What this project demonstrates
-
-Escalyn AI sits at the intersection of **agentic AI, full-stack product engineering, and reliable human-in-the-loop systems**.
-
-It demonstrates:
-
-- building an LLM agent that can take controlled application actions,
-- designing AI-to-human escalation as a first-class product workflow,
-- sharing realtime state across separate customer/operator surfaces,
-- structuring a multi-tenant SaaS backend,
-- building a tenant-scoped knowledge ingestion pipeline,
-- thinking about agent evaluation beyond text quality,
-- and documenting unfinished boundaries instead of presenting roadmap work as complete.
-
----
-
-<div align="center">
-
-### AI should not just know how to answer.
-### It should know when to act - and when to hand over.
-
-**Escalyn AI** · Agentic Customer Support Platform
-
-</div>
+The original project code is released under the [MIT License](LICENSE). Third-party software, models and data keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

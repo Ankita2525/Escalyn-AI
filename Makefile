@@ -1,0 +1,157 @@
+.PHONY: evaluate compare security package env up down reset logs test-db test lint eval verify-embeddings agents-smoke \
+	phase4-smoke doctor sandbox-reset e2e purge-checkpoints delete-tenant preflight demo-screenshots demo-screenshots-dry-run mcp mcp-smoke \
+	crawler-isolation crawl-fixture-up e2e-crawl crawl-realworld-smoke \
+	voice-smoke voice-isolation voice-fixtures e2e-voice
+
+env:
+	@bash scripts/make_env.sh
+
+up: env
+	docker compose up -d --build --wait db sandbox api worker web egress-proxy crawler crawl-runner speech
+	@echo "Web http://localhost:3000   API docs http://localhost:8000/docs"
+
+down:
+	docker compose down
+
+# Deletes the local database volume.
+# PERMANENTLY deletes the local database. Not part of any upgrade or validation step.
+reset:
+	@test "$(CONFIRM)" = "delete-all-local-data" || \
+	  { echo "Refused: this deletes the database. Pass CONFIRM=delete-all-local-data"; exit 1; }
+	docker compose down --volumes
+
+package:
+	@bash scripts/package.sh $(OUT)
+
+
+logs:
+	docker compose logs -f sandbox api worker web crawl-runner crawler egress-proxy
+
+# Real model inside Docker (Linux; arm64 on Apple Silicon).
+verify-embeddings:
+	docker compose run --rm --build --no-deps worker python -m app.verify_embeddings
+
+# Recall@K with the real model. Run `make up` first.
+eval:
+	docker compose run --rm --build eval
+
+# Uses LLM_PROVIDER from .env (default: mock). With Groq this spends free-tier quota.
+agents-smoke:
+	docker compose run --rm --build agents-smoke
+
+# Workflows A-E (SANDBOX). Run `make up` first. With Groq this spends free-tier quota.
+# Pass options with ARGS, e.g. make phase4-smoke ARGS="--only cancel"
+phase4-smoke:
+	docker compose run --rm --build phase4-smoke python -m app.evals.workflows_smoke $(ARGS)
+
+# Evaluation harness. Run `make up` first. Reports land in ./eval-results.
+#   make evaluate                                  all cases, configured provider
+#   make evaluate ARGS="--quick --publish acme"    small subset, shown on Analytics
+#   make compare ARGS="--repeats 3"                single- vs multi-agent
+# With Groq this spends free-tier quota: --quick, --only and --pause control it.
+evaluate:
+	@mkdir -p eval-results
+	docker compose run --rm --build evaluate python -m app.evals.harness --out-dir /results $(ARGS)
+
+compare:
+	$(MAKE) evaluate ARGS="--compare $(ARGS)"
+
+# Diagnoses .env / database password problems. Never prints a secret.
+doctor:
+	@bash scripts/doctor.sh
+
+# Would this configuration be safe to expose publicly? Read-only; prints PASS/FAIL per check,
+# never a value. The local sandbox setup FAILS by design: see docs/deployment.md.
+preflight:
+	docker compose run --rm --build --no-deps api python -m app.preflight
+
+# Local MCP server on stdio (Phase 8A). Normally started by an MCP client, not by hand: see
+# docs/mcp.md. Needs ESCALYN_MCP_CREDENTIAL_FILE (chmod 600) or ESCALYN_MCP_CREDENTIAL.
+mcp:
+	cd backend && uv run python -m mcp_server
+
+# MCP protocol smoke test against the running stack: issues a 1 h read-only credential,
+# drives the real server over stdio, checks the backend boundary, revokes. No model calls.
+mcp-smoke:
+	cd backend && uv run python -m mcp_server.smoke
+
+# Demo screenshots from the browser journey with the labelled MOCK model (no provider quota).
+# All logic is in the script (dry run, refusal checks, verified restore of the api provider,
+# screenshots replaced only on success). No $(MAKE) here, so `make -n` only prints.
+demo-screenshots:
+	bash scripts/demo_screenshots.sh
+
+demo-screenshots-dry-run:
+	DRY_RUN=1 bash scripts/demo_screenshots.sh
+
+# Website ingestion (Phase 8B). Proves the crawler's network boundary from inside the running
+# containers, against the LOCAL fixture site only, then restores the normal configuration.
+crawler-isolation:
+	bash scripts/crawler_isolation.sh
+
+# Leaves the local fixture site running (for the crawl browser test); undo with `make up`.
+crawl-fixture-up:
+	KEEP_FIXTURE=1 bash scripts/crawler_isolation.sh
+
+# Website ingestion browser journey against the fixture: run `make crawl-fixture-up` first.
+e2e-crawl:
+	cd web && pnpm install --frozen-lockfile && pnpm e2e:crawl
+
+# REAL website, ONLY with the owner's approval of that site (Phase 8B closeout): at most 3
+# pages, robots.txt, normal configuration. make crawl-realworld-smoke URL=https://h/p CONFIRM=h
+crawl-realworld-smoke:
+	URL="$(URL)" CONFIRM="$(CONFIRM)" DRY_RUN="$(DRY_RUN)" python3 -I scripts/crawl_realworld_smoke.py
+
+# Voice (Phase 8C). Real local speech-to-text and text-to-speech inside the speech image,
+# with networking disabled (proves offline operation). Synthetic speech only.
+voice-smoke:
+	docker compose build speech
+	docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+	  --memory 1536m --cpus 2 escalyn-speech python -m speech.smoke
+
+# Network boundary of the speech service, from inside the running containers.
+voice-isolation:
+	bash scripts/voice_isolation.sh
+
+# Synthetic WAV clips (generated by the local TTS) for the voice browser test. Not packaged.
+voice-fixtures:
+	bash scripts/voice_fixtures.sh
+
+# Voice browser journey (Chrome fake microphone fed with the synthetic clips, real local STT).
+e2e-voice: voice-fixtures
+	cd web && pnpm install --frozen-lockfile && pnpm e2e:voice
+
+# Restore the demo orders to their starting state (after cancellations and refunds).
+sandbox-reset:
+	docker compose run --rm migrate python -m sandbox.seed --reset
+
+purge-checkpoints:
+	docker compose run --rm worker python -m app.worker --purge-checkpoints
+
+# PERMANENT. make delete-tenant TENANT=globex
+delete-tenant:
+	@test -n "$(TENANT)" || { echo "Usage: make delete-tenant TENANT=<slug>"; exit 2; }
+	docker compose run --rm migrate python -m app.delete_tenant --tenant-slug "$(TENANT)" --yes
+
+# Two-sided browser journey against the RUNNING stack (needs Google Chrome). It changes
+# sandbox orders, so run `make sandbox-reset` first.
+e2e:
+	cd web && pnpm install --frozen-lockfile && pnpm e2e
+
+test-db: env
+	docker compose --profile test up -d --wait db-test
+
+test: test-db
+	. ./.env && cd backend && TEST_OWNER_DATABASE_URL=postgresql+asyncpg://escalyn:$$POSTGRES_PASSWORD@localhost:$${TEST_DB_PORT:-5434}/escalyn_test uv run pytest -q; \
+	  status=$$?; cd .. && docker compose --profile test rm -sf db-test >/dev/null; exit $$status
+	cd web && pnpm install --frozen-lockfile && pnpm test
+
+# Security suite against a throwaway database, with a result per control.
+security: test-db
+	. ./.env && cd backend && TEST_OWNER_DATABASE_URL=postgresql+asyncpg://escalyn:$$POSTGRES_PASSWORD@localhost:$${TEST_DB_PORT:-5434}/escalyn_test uv run python -m tests.security_matrix; \
+	  status=$$?; cd .. && docker compose --profile test rm -sf db-test >/dev/null; exit $$status
+	cd web && pnpm install --frozen-lockfile && pnpm exec vitest run tests/widget.test.ts
+
+lint:
+	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy
+	cd web && pnpm lint && pnpm typecheck

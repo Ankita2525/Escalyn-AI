@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/* Escalyn design system (Phase 9B): Obsidian & Champagne.
+ * Semantic tokens below flip with [data-theme]. The Tailwind palette names the existing
+ * components already use (slate, indigo, amber, red, green) are re-pointed at those tokens in
+ * @theme, so every utility follows the active theme without per-component dark: variants.
+ * Mapping: slate = neutrals, indigo = champagne accent, amber = caution, red = error/risk,
+ * green/emerald = success. Champagne is brand only; status always uses green/amber/red and
+ * is always written out in words (see components/status.tsx). */
+:root {
+  color-scheme: light;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, ui-serif, "New York", Georgia, serif;
+  --font-ui: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --bg: #FAF9F6; --bg-sunken: #F2EFE9; --sidebar: #F2EFE9; --surface: #FFFFFF; --surface-raised: #FFFFFF;
+  --line: #E5E1D9; --line-strong: #BDB6A8; --control: #8C857A;
+  --text: #18181B; --text-muted: #57534E; --text-faint: #6B665F;
+  --accent: #805D26; --accent-hover: #6B4D1E; --accent-soft: #F3ECDD; --accent-line: #DCCBA6; --accent-2: #B8964F;
+  --jade: #047857; --jade-text: #046045; --jade-soft: #DDF1E8; --jade-line: #86C9AE;
+  --amber-text: #92400E; --amber-soft: #FDEFD3; --amber-strong: #F8DFA6; --amber-line: #E0B25A;
+  --rose-text: #B91C1C; --rose-soft: #FBE4E4; --rose-line: #E39A9A;
+  --focus: #805D26;
+  --shadow-1: 0 1px 2px rgba(24, 24, 27, .06), 0 1px 1px rgba(24, 24, 27, .04);
+  --shadow-2: 0 10px 30px -14px rgba(24, 24, 27, .18), 0 2px 6px rgba(24, 24, 27, .05);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0C0D0E; --bg-sunken: #08090A; --sidebar: #101112; --surface: #191A19; --surface-raised: #1F201F;
+  --line: #373A34; --line-strong: #565A52; --control: #6F746B;
+  --text: #F4F0E8; --text-muted: #B8B9B5; --text-faint: #A2A49F;
+  --accent: #D3B477; --accent-hover: #E0C58E; --accent-soft: rgba(211, 180, 119, .10);
+  --accent-line: rgba(211, 180, 119, .34); --accent-2: #9C8453;
+  --jade: #58C9A0; --jade-text: #58C9A0; --jade-soft: rgba(88, 201, 160, .12); --jade-line: rgba(88, 201, 160, .4);
+  --amber-text: #FBBF24; --amber-soft: rgba(251, 191, 36, .12); --amber-strong: rgba(251, 191, 36, .22); --amber-line: rgba(251, 191, 36, .45);
+  --rose-text: #F87171; --rose-soft: rgba(248, 113, 113, .12); --rose-line: rgba(248, 113, 113, .45);
+  --focus: #E3C98F;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
+  --shadow-2: 0 14px 34px -14px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .03);
+}
+
+@theme {
+  --color-white: var(--surface);
+  --color-slate-50: var(--bg); --color-slate-100: var(--bg-sunken); --color-slate-200: var(--line);
+  --color-slate-300: var(--control); --color-slate-400: var(--control);
+  --color-slate-500: var(--text-faint); --color-slate-600: var(--text-muted); --color-slate-700: var(--text-muted);
+  --color-slate-800: var(--text); --color-slate-900: var(--text);
+  --color-indigo-50: var(--accent-soft); --color-indigo-100: var(--accent-soft); --color-indigo-300: var(--accent-line);
+  --color-indigo-400: var(--accent-2); --color-indigo-600: var(--accent); --color-indigo-700: var(--accent);
+  --color-indigo-800: var(--accent-hover);
+  --color-amber-50: var(--amber-soft); --color-amber-100: var(--amber-soft); --color-amber-200: var(--amber-strong);
+  --color-amber-300: var(--amber-line); --color-amber-400: var(--amber-line); --color-amber-500: var(--amber-text);
+  --color-amber-800: var(--amber-text); --color-amber-900: var(--amber-text); --color-amber-950: var(--amber-text);
+  --color-red-50: var(--rose-soft); --color-red-100: var(--rose-soft); --color-red-300: var(--rose-line);
+  --color-red-500: var(--rose-text); --color-red-600: var(--rose-text); --color-red-700: var(--rose-text);
+  --color-red-800: var(--rose-text); --color-red-900: var(--rose-text);
+  --color-green-50: var(--jade-soft); --color-green-100: var(--jade-soft); --color-green-500: var(--jade);
+  --color-green-600: var(--jade); --color-green-700: var(--jade-text); --color-green-800: var(--jade-text);
+  --color-green-900: var(--jade-text);
+  --color-emerald-50: var(--jade-soft); --color-emerald-300: var(--jade-line); --color-emerald-600: var(--jade);
+  --color-emerald-900: var(--jade-text);
+}
+
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--text); font-family: var(--font-ui); @apply antialiased; }
+/* Editorial display type for page titles; UI stays in the system sans stack. */
+main h1, .font-display { font-family: var(--font-display); font-weight: 500; letter-spacing: -.015em; }
+main h1 { font-size: 1.9rem; line-height: 1.15; }
+a { text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--accent-soft); }
+
+/* In the components layer so utility classes (widths, paddings, warning borders and fills) can override these. */
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white p-5; box-shadow: var(--shadow-1); }
+  .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm; color: var(--text); }
+  .btn { @apply rounded-md bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50; }
+  .btn-secondary { @apply rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50; }
+  .error { @apply text-sm text-red-700; }
+}
+.input::placeholder { color: var(--text-faint); }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 50; padding: 8px 14px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); }
+.skip-link:focus { top: 8px; }
+.theme-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 999px; }
+.theme-seg button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.theme-seg button[aria-checked="true"] { background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-1); }
+.theme-seg svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Agent Intelligence Map */
+.map-node:focus-visible .ring { opacity: 1 !important; }
+@keyframes map-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+.map-pulse { transform-box: fill-box; transform-origin: center; animation: map-pulse 1.2s ease-out infinite; }
+
+/* Public landing page */
+.quote { border-left: 3px solid var(--accent-2); padding-left: 10px; color: var(--text-muted); font-family: var(--font-display); font-style: italic; }
+.chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-hover); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+[data-theme="dark"] .chip { color: var(--accent); }
+@keyframes lit { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.thread-step { opacity: .35; animation: lit .6s var(--ease, ease) forwards; }
+.thread-line { transform-origin: top; animation: grow 5s linear forwards; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.land-h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.015em; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }

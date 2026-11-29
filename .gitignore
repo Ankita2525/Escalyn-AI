@@ -1,39 +1,37 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# Dependencies
-node_modules
-.pnp
-.pnp.js
-
-# Local env files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Sentry env files
-.env.sentry-build-plugin
-
-# Testing
-coverage
-
-# Turbo
-.turbo
-
-# Vercel
-.vercel
-
-# Build Outputs
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
 .next/
-out/
-build
-dist
-
-
-# Debug
-npm-debug.log*
-
-# Misc
+next-env.d.ts
+*.tsbuildinfo
 .DS_Store
-*.pem
+web/test-results/
+web/playwright-report/
+# Raw evaluation output is local by default. The two accepted/kept records below contain no secrets
+# or customer data (checked) and are published as engineering evidence.
+eval-results/*
+!eval-results/eval-real-20261128T175531Z.md
+!eval-results/eval-real-20261128T175531Z.json
+!eval-results/eval-real-20261127T231059Z.md
+!eval-results/eval-real-20261127T231059Z.json
+backend/eval-results/
+
+# Never publish credentials, dumps, archives, recordings or model weights
+.secrets/
+*.dump
+*.sql.gz
+*.zip
+*.wav
+*.onnx
+models/
+
+# Screenshots that show a one-time code or a full (revoked) test credential
+docs/screenshots/**/mcp-access.png
+docs/screenshots/**/sandbox-inbox.png
+docs/screenshots/**/widget-verify.png

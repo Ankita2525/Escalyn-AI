@@ -1,0 +1,13 @@
+# Gitleaks configuration. Two test fixtures are deliberately fake values (a placeholder crawler
+# password inside a packaging test and a malformed JWT stub in an MCP config test); everything else is scanned.
+title = "Escalyn gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known fake test fixtures"
+regexes = [
+  '''0123456789abcdef''',
+  '''eyJhbGciOiJIUzI1NiJ9\.e30\.x''',
+]

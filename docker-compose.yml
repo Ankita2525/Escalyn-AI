@@ -1,0 +1,293 @@
+# Local demo only: every port is bound to 127.0.0.1. Run `make env` first.
+name: escalyn
+
+x-db-owner: &owner_url postgresql+asyncpg://escalyn:${POSTGRES_PASSWORD:?run make env}@db:5432/escalyn
+x-db-app: &app_url postgresql+asyncpg://escalyn_app:${APP_DB_PASSWORD:?run make env}@db:5432/escalyn
+x-db-worker: &worker_url postgresql+asyncpg://escalyn_worker:${WORKER_DB_PASSWORD:?run make env}@db:5432/escalyn
+x-sandbox-db: &sandbox_url postgresql+asyncpg://escalyn_sandbox:${SANDBOX_DB_PASSWORD:?run make env}@db:5432/escalyn
+x-llm: &llm
+  # Default is the labeled MOCK MODEL. For Groq set these three in .env.
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  LLM_MODEL: ${LLM_MODEL:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  AGENT_MODE: ${AGENT_MODE:-multi}
+x-evidence: &evidence
+  EVIDENCE_MIN_SIMILARITY: ${EVIDENCE_MIN_SIMILARITY:-0.65}
+  EVIDENCE_MIN_COVERAGE: ${EVIDENCE_MIN_COVERAGE:-0.75}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: escalyn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
+      POSTGRES_DB: escalyn
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [default, crawl_data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "escalyn", "-d", "escalyn"]
+      interval: 3s
+      retries: 20
+
+  # One-shot: the only service that gets the owner credentials.
+  migrate:
+    build: ./backend
+    command: >-
+      sh -c "python -m app.bootstrap_db && alembic upgrade head && python -m app.setup_checkpoints
+      && python -m sandbox.schema && python -m app.seed && python -m sandbox.seed"
+    environment:
+      ENV: development
+      MIGRATION_DATABASE_URL: *owner_url
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run make env}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?run make env}
+      SANDBOX_DB_PASSWORD: ${SANDBOX_DB_PASSWORD:?run make env}
+      CRAWL_DB_PASSWORD_FILE: /run/secrets/crawl_db_password
+    secrets: [crawl_db_password]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # SANDBOX commerce service: a stand-in for a real store. No published port: only other
+  # containers can reach it. It uses its own database role and schema.
+  sandbox:
+    build: ./backend
+    command: uvicorn sandbox.main:create_app --factory --host 0.0.0.0 --port 8100 --no-access-log
+    environment:
+      ENV: development
+      SANDBOX_DATABASE_URL: *sandbox_url
+      SANDBOX_SERVICE_SECRET: ${SANDBOX_SERVICE_SECRET:?run make env}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz')"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      <<: [*evidence, *llm]
+      ENV: development
+      AUTH_MODE: dev
+      DATABASE_URL: *app_url
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?run make env}
+      CUSTOMER_TOKEN_SECRET: ${CUSTOMER_TOKEN_SECRET:?run make env}
+      CORS_ORIGINS: http://localhost:3000
+      COMMERCE_BASE_URL: http://sandbox:8100
+      SANDBOX_SERVICE_SECRET: ${SANDBOX_SERVICE_SECRET:?run make env}
+      # Only enables the crawl endpoints; the API itself never talks to the crawler.
+      CRAWLER_RPC_URL: http://crawler:8200
+      # Phase 8C: the local speech service (internal network only).
+      SPEECH_RPC_URL: http://speech:8300
+    networks: [default, speech_rpc]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      sandbox: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 5s
+      retries: 20
+
+  # Ingestion jobs. Gets only the restricted worker credentials: no owner, API or auth secrets.
+  worker:
+    build: ./backend
+    command: python -m app.worker
+    environment:
+      ENV: development
+      WORKER_DATABASE_URL: *worker_url
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    mem_limit: 1536m
+    stop_grace_period: 30s
+
+  # ---- Website ingestion (Phase 8B) --------------------------------------------------------
+  # Three services, three networks. Only `egress-proxy` can reach the internet, and it only
+  # connects to public addresses it has resolved and checked itself. The crawler, which
+  # downloads untrusted pages, sits on two INTERNAL networks: it can reach the proxy and be
+  # reached by the runner, nothing else (no database, API, sandbox, host or internet).
+  # Neither has any credential. See docs/architecture.md, "Website ingestion".
+  egress-proxy:
+    build: ./backend
+    command: python -m crawler.proxy
+    environment:
+      ENV: development
+    networks: [egress, crawl_egress]
+    restart: unless-stopped
+    mem_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  crawler:
+    build: ./backend
+    command: uvicorn crawler.service:app --host 0.0.0.0 --port 8200 --no-access-log
+    environment:
+      ENV: development
+      CRAWLER_PROXY_URL: http://egress-proxy:3128
+    networks: [crawl_rpc, crawl_egress]
+    depends_on: [egress-proxy]
+    restart: unless-stopped
+    mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/healthz')"]
+      interval: 5s
+      retries: 20
+
+  # Claims crawl jobs and writes INTERNAL documents with its own least-privilege role
+  # (escalyn_crawl, migration 0009; password from a Docker secret file, not .env). Reaches the crawler over crawl_rpc; never fetches anything itself, and has
+  # no internet route either (it parses the untrusted HTML, in a child process).
+  crawl-runner:
+    build: ./backend
+    command: python -m app.modules.crawl.runner
+    environment:
+      ENV: development
+      CRAWL_DATABASE_URL: postgresql+asyncpg://escalyn_crawl@db:5432/escalyn
+      CRAWL_DB_PASSWORD_FILE: /run/secrets/crawl_db_password
+      CRAWLER_RPC_URL: http://crawler:8200
+    secrets: [crawl_db_password]
+    networks: [crawl_data, crawl_rpc]  # no internet: database and crawler only
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      crawler: { condition: service_healthy }
+    restart: unless-stopped
+    mem_limit: 768m
+    stop_grace_period: 15s
+
+  # ---- Voice (Phase 8C) --------------------------------------------------------------------
+  # Local speech-to-text and text-to-speech (sherpa-onnx; models baked into the image and
+  # checksum-verified at build). Only the API can reach it (internal network); it has no
+  # route out, no database access and no credentials. Audio stays in memory. docs/voice.md.
+  speech:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.speech
+    environment:
+      ENV: development
+    networks: [speech_rpc]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 2
+    pids_limit: 128
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8300/healthz')"]
+      interval: 5s
+      retries: 30
+
+  # `make eval`: needs the owner URL to create and delete its throwaway tenant.
+  eval:
+    build: ./backend
+    profiles: [tools]
+    command: python -m app.evals.retrieval
+    environment:
+      <<: *evidence
+      ENV: development
+      MIGRATION_DATABASE_URL: *owner_url
+      DATABASE_URL: *app_url
+    depends_on:
+      db: { condition: service_healthy }
+
+  # `make agents-smoke`: scripted turns through the real graph with the configured provider.
+  agents-smoke:
+    build: ./backend
+    profiles: [tools]
+    command: python -m app.evals.agents_smoke
+    environment:
+      <<: [*evidence, *llm]
+      ENV: development
+      AUTH_MODE: dev
+      MIGRATION_DATABASE_URL: *owner_url
+      DATABASE_URL: *app_url
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?run make env}
+      CUSTOMER_TOKEN_SECRET: ${CUSTOMER_TOKEN_SECRET:?run make env}
+    depends_on:
+      db: { condition: service_healthy }
+
+  # `make phase4-smoke`: workflows A-E in a throwaway tenant. Starts its own sandbox server.
+  phase4-smoke:
+    build: ./backend
+    profiles: [tools]
+    command: python -m app.evals.workflows_smoke
+    environment:
+      <<: [*evidence, *llm]
+      ENV: development
+      AUTH_MODE: dev
+      MIGRATION_DATABASE_URL: *owner_url
+      DATABASE_URL: *app_url
+      SANDBOX_DATABASE_URL: *sandbox_url
+      SANDBOX_SERVICE_SECRET: ${SANDBOX_SERVICE_SECRET:?run make env}
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?run make env}
+      CUSTOMER_TOKEN_SECRET: ${CUSTOMER_TOKEN_SECRET:?run make env}
+    depends_on:
+      db: { condition: service_healthy }
+
+  # `make evaluate`: the evaluation harness. Reports are written to ./eval-results.
+  evaluate:
+    build: ./backend
+    profiles: [tools]
+    command: python -m app.evals.harness --out-dir /results
+    volumes: ["./eval-results:/results"]
+    environment:
+      <<: [*evidence, *llm]
+      ENV: development
+      AUTH_MODE: dev
+      MIGRATION_DATABASE_URL: *owner_url
+      DATABASE_URL: *app_url
+      SANDBOX_DATABASE_URL: *sandbox_url
+      SANDBOX_SERVICE_SECRET: ${SANDBOX_SERVICE_SECRET:?run make env}
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?run make env}
+      CUSTOMER_TOKEN_SECRET: ${CUSTOMER_TOKEN_SECRET:?run make env}
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Separate throwaway cluster for `make test`: roles are cluster-wide, so running tests on
+  # the dev database would reset the running API's and worker's passwords.
+  db-test:
+    image: pgvector/pgvector:pg16
+    profiles: [test]
+    environment:
+      POSTGRES_USER: escalyn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
+      POSTGRES_DB: escalyn_test
+    ports: ["127.0.0.1:${TEST_DB_PORT:-5434}:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "escalyn", "-d", "escalyn_test"]
+      interval: 2s
+      retries: 30
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    environment:
+      # Server-side only: how the web container reads public widget settings.
+      API_INTERNAL_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+networks:
+  default: {}
+  egress: {}                       # the only route to the internet (egress-proxy only)
+  crawl_egress: { internal: true }  # crawler <-> egress-proxy
+  crawl_rpc: { internal: true }     # crawl-runner <-> crawler
+  crawl_data: { internal: true }    # crawl-runner <-> db
+  speech_rpc: { internal: true }    # api <-> speech (Phase 8C)
+
+secrets:
+  crawl_db_password:
+    file: ./.secrets/crawl_db_password  # created by `make env` (owner-only, never packaged)
+
+volumes:
+  pgdata:
