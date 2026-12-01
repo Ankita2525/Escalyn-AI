@@ -53,3 +53,14 @@ Preserved as required: every third-party component keeps its own licence; nothin
 1. Piper voice weights: no explicit licence at the pinned source (see above).
 2. eSpeak NG within the sherpa-onnx runtime: GPL-3.0 obligations if the speech image or its components are ever distributed. Not distributed by this repository.
 3. Residual notices inside the `py_rust_stemmers` binary (low risk, not redistributed).
+
+## Product demo film (release asset; not part of the repository tree)
+
+The narrated product film is published as a GitHub release asset, not committed here. It contains third-party audio that is **not** covered by the MIT licence.
+
+| Component | Use | Licence |
+|---|---|---|
+| "Happy Beats / Business Moves Vol. 12" by Sascha Ende, [ende.app](https://ende.app/en) | background music | [CC BY 4.0](https://ende.app/en/standard-license). Credit: "Music: Sascha Ende, ende.app (CC BY 4.0)". Changes: trimmed, low-pass filtered, lowered in level, faded in and out, ducked under narration |
+| Interface sounds by [Kenney](https://kenney.nl) (`click_003`, `bong_001`, `select_008`, `impactGlass_light_001`) | sound effects | CC0 1.0; Kenney states that all assets on its asset pages are public domain CC0; attribution not required |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voice `af_heart`, run locally through `kokoro-onnx` (MIT) | AI narration | Apache-2.0 (model card: "Apache-licensed weights"); the model card also acknowledges CC BY audio (Koniwa `tnc`, CC BY 3.0; SIWIS, CC BY 4.0) among its training data. Weights are not in this repository |
+| Hyperframes (Apache-2.0) and GSAP | video composition and rendering | their own licences |

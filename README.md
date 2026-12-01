@@ -6,6 +6,42 @@ A multi-tenant, agentic AI customer support and resolution platform. It combines
 
 > **Status: an independent engineering portfolio project that runs locally against a simulated ("sandbox") store.** There are no real customers, payments, deployments or production metrics. The build uses passwordless development sign-in and is **not safe to host publicly** as it stands: see [Limitations](#limitations-and-honest-scope) and [production-readiness.md](docs/production-readiness.md).
 
+## Watch the Product Demo
+
+<p align="center">
+  <a href="https://github.com/Ankita2525/Escalyn-AI/releases/tag/product-demo-v1">
+    <img src="docs/media/product-demo-thumbnail.jpg" alt="Escalyn AI product demo: Beyond conversations. Intelligent resolutions. Click to watch the 91-second film." width="860">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Ankita2525/Escalyn-AI/releases/tag/product-demo-v1"><b>&#9654;&nbsp; Watch the product demo</b></a>
+  &nbsp;·&nbsp; 91 seconds · 1080p · narrated · English captions
+  &nbsp;·&nbsp; <a href="https://github.com/Ankita2525/Escalyn-AI/releases/download/product-demo-v1/Escalyn-AI-Product-Demo.mp4">MP4 (39 MB)</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Ankita2525/Escalyn-AI/releases/download/product-demo-v1/Escalyn-AI-Product-Demo.en.srt">Captions (SRT)</a>
+</p>
+
+**Beyond conversations. Intelligent resolutions.**
+
+Escalyn AI brings together multi-agent intelligence, knowledge-grounded reasoning, policy-controlled business actions and real-time human collaboration in a unified customer resolution platform.
+
+**What you will see in the film**
+
+- **Knowledge-grounded customer support:** a policy question answered from the business's own documents, with the cited source one tap away.
+- **Identity verification and transactional safeguards:** the assistant verifies the customer, checks order ownership and evaluates policy before it proposes anything.
+- **Refund confirmation and manager approval:** a refund on order A-1005 is bound to its exact parameters, confirmed by the customer, held for a manager because it is above the limit, and reported as complete only after the result is re-read.
+- **Real-time human collaboration:** a support specialist takes over the conversation and the customer and staff views stay in sync.
+- **Multi-agent execution tracing:** the Agent Intelligence Map replays a recorded execution path and lights only the stages that actually ran.
+- **Voice interaction and engineering reliability:** voice input, widget customization, knowledge ingestion, MCP access, tenant isolation and the recorded AI Performance Lab, closing with the latest local verification results.
+
+**About the demonstration**
+
+- Every product screen is captured from the running application in an isolated local sandbox with synthetic customers, orders and staff. *Acme Store* is a fictional shop: payments, refunds and email are simulated, and no real money, customers or orders are involved.
+- The live captures use the product's labelled **mock model**, so answers and traces are marked as simulated, exactly as the product shows them. The AI Performance Lab segment shows a **recorded real-model benchmark** (8 scripted cases), kept with its own caveat: it is a small scripted run and does not show general reliability.
+- The verification figures at the end (backend, frontend, browser and security tests, and a local load run with the external AI mocked) are results from the author's latest local run. They may include work that is not yet in this repository.
+- Narration is AI-generated locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), voice `af_heart`. Captions are English.
+- **Music:** "Happy Beats / Business Moves Vol. 12" by Sascha Ende, [ende.app](https://ende.app/en), licensed under [CC BY 4.0](https://ende.app/en/standard-license). Changes: trimmed to the film's length, low-pass filtered, lowered in level, faded in and out, and ducked under the narration. Interface sounds by [Kenney](https://kenney.nl) (CC0). The film's music and sound effects are not covered by this repository's MIT licence; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ![Escalyn landing page](docs/images/01-landing.png)
 
 ## The problem and the model
